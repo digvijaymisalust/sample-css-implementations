@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Siempreric Massive Test Bench Portfolio</title>
+  <style>
+    /* Global Reset helper */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background-color: #000; overflow-x: hidden; }
+
+    /* =========================================================================
+       SCOPED COMPONENT ENGINE: #siempreric-portfolio-component
+       ========================================================================= */
+    #siempreric-portfolio-component {
+      width: 100%;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Fixed Navigation Bar */
+    #siempreric-portfolio-component header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 90px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 40px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0) 100%);
+      z-index: 1000;
+    }
+
+    #siempreric-portfolio-component .logo {
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    #siempreric-portfolio-component .controls {
+      display: flex;
+      gap: 10px;
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    #siempreric-portfolio-component .toggle-btn {
+      background: none;
+      border: none;
+      color: #444;
+      cursor: pointer;
+      font-weight: 600;
+      padding: 5px;
+      transition: color 0.3s ease;
+    }
+
+    #siempreric-portfolio-component .toggle-btn.active, 
+    #siempreric-portfolio-component .toggle-btn:hover {
+      color: #fff;
+    }
+
+    /* --- THE TRACK SYSTEM --- */
+    #siempreric-portfolio-component .viewport-track {
+      width: 100%;
+      position: relative;
+    }
+
+    /* --- VIEW STATE 1: GRID MODE (With 4-Column Cap & Perfect Centering) --- */
+    #siempreric-portfolio-component .viewport-track.grid-active {
+      padding: 180px 40px 120px 40px;
+      max-width: 1600px;
+      margin: 0 auto;
+      
+      /* Rigid structural CSS grid replacement */
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 120px 40px;
+      
+      /* Force everything perfectly to the center line of its layout track */
+      justify-items: center;
+      align-items: center;
+    }
+
+    /* Force a strict maximum threshold of 4 grid items across on wide viewports */
+    @media (min-width: 1200px) {
+      #siempreric-portfolio-component .viewport-track.grid-active {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    #siempreric-portfolio-component .portfolio-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center; /* Centers meta-data below portrait/square items */
+      position: relative;
+      will-change: transform;
+      text-decoration: none;
+      color: inherit;
+      width: 100%;
+      max-width: 320px; /* Controls container footprint bounds */
+    }
+
+    /* THE MAX HEIGHT LOCK: Preserves intrinsic proportions without stretching */
+    #siempreric-portfolio-component .image-frame {
+      height: 200px;
+      width: auto;
+      overflow: hidden;
+      background-color: #0b0b0b;
+      transform-origin: center center;
+    }
+
+    /* Strict aspect ratio mapping blueprints */
+    #siempreric-portfolio-component .ratio-portrait { aspect-ratio: 4 / 5; }
+    #siempreric-portfolio-component .ratio-landscape { aspect-ratio: 16 / 9; }
+    #siempreric-portfolio-component .ratio-square { aspect-ratio: 1 / 1; }
+
+    #siempreric-portfolio-component .image-frame img,
+    #siempreric-portfolio-component .image-frame video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    #siempreric-portfolio-component .meta-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 15px;
+      font-size: 0.75rem;
+      letter-spacing: 0.5px;
+      color: #888;
+      width: 100%;
+      text-align: center; /* Aligns textual components symmetrically below media block */
+    }
+
+    #siempreric-portfolio-component .text-mask {
+      display: block;
+      overflow: hidden;
+      position: relative;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    #siempreric-portfolio-component .reveal-text {
+      display: block;
+      transform: translateY(0);
+    }
+
+    #siempreric-portfolio-component .meta-panel .title {
+      color: #eee;
+      font-weight: 500;
+    }
+
+    /* --- VIEW STATE 2: LIST MODE (Horizontal Row Carousel) --- */
+    #siempreric-portfolio-component .viewport-track.list-active {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      height: 100vh;
+      width: max-content;
+      padding: 0 40vw; 
+      align-items: center;
+      gap: 12vw;
+      position: fixed;
+      top: 0;
+      left: 0;
+      will-change: transform;
+    }
+
+    #siempreric-portfolio-component .viewport-track.list-active .portfolio-item {
+      flex-direction: column;
+      align-items: flex-start;
+      height: auto;
+      width: auto;
+      max-width: none;
+    }
+
+    #siempreric-portfolio-component .viewport-track.list-active .image-frame {
+      height: 45vh; 
+      width: auto;
+      flex-shrink: 0;
+      transform: scale(0.7);
+      opacity: 0.25;
+    }
+
+    #siempreric-portfolio-component .viewport-track.list-active .meta-panel {
+      width: 100%;
+      gap: 6px;
+      margin-top: 20px;
+      text-align: left;
+    }
+
+    #siempreric-portfolio-component .viewport-track.list-active .meta-panel .title {
+      font-size: 1.4rem;
+      font-weight: 300;
+      line-height: 1.2;
+    }
+
+    /* Morph engine utility classes */
+    #siempreric-portfolio-component .morphing {
+      transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+
+    #siempreric-scroll-spacer {
+      display: block; 
+      width: 1px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="siempreric-portfolio-component">
+
+    <header>
+      <div class="logo">Eric Rojas</div>
+      <div class="controls">
+        <button id="listModeBtn" class="toggle-btn">List</button>
+        <span>|</span>
+        <button id="gridModeBtn" class="toggle-btn active">Grid</button>
+      </div>
+    </header>
+
+    <main id="mainTrack" class="viewport-track grid-active">
+      
+      <!-- Core Original Dataset -->
+      <a href="#" class="portfolio-item" data-parallax="1">
+        <div class="image-frame ratio-portrait"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80" alt="Item 1"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Benito Antonio Martinez</span></div><div class="text-mask"><span class="reveal-text date">Met Gala — 2026</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-1">
+        <div class="image-frame ratio-landscape"><video src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" preload="auto" autoplay loop muted playsinline></video></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Blazes Motion Study</span></div><div class="text-mask"><span class="reveal-text date">Studio Reel — 2026</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="1.5">
+        <div class="image-frame ratio-square"><img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=800&q=80" alt="Item 3"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Sofía Maldonado Studio</span></div><div class="text-mask"><span class="reveal-text date">Documentation — 2020</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-1.2">
+        <div class="image-frame ratio-portrait"><img src="https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?auto=format&fit=crop&w=800&q=80" alt="Item 4"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Andy Montañez Series</span></div><div class="text-mask"><span class="reveal-text date">Tras Talleres — 2017</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="0.8">
+        <div class="image-frame ratio-landscape"><video src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4" preload="auto" autoplay loop muted playsinline></video></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Escape Route Campaign</span></div><div class="text-mask"><span class="reveal-text date">Cyber Narrative — 2025</span></div></div>
+      </a>
+
+      <!-- 30 Dynamic Media Testing Nodes -->
+      <a href="#" class="portfolio-item" data-parallax="-1.5">
+        <div class="image-frame ratio-square"><img src="https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?auto=format&fit=crop&w=800&q=80" alt="Item 6"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Young Miko Campaign</span></div><div class="text-mask"><span class="reveal-text date">Commissions — 2025</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="1.2">
+        <div class="image-frame ratio-portrait"><img src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=800&q=80" alt="Item 7"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Mora Tour Stage Flash</span></div><div class="text-mask"><span class="reveal-text date">Miami — 2024</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-0.8">
+        <div class="image-frame ratio-landscape"><video src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4" preload="auto" autoplay loop muted playsinline></video></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Dynamic Chromatic Shifts</span></div><div class="text-mask"><span class="reveal-text date">Editorial Flow — 2026</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="1.4">
+        <div class="image-frame ratio-square"><img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80" alt="Item 9"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Bad Bunny Live Set</span></div><div class="text-mask"><span class="reveal-text date">Puerto Rico — 2024</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-1.1">
+        <div class="image-frame ratio-portrait"><img src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=80" alt="Item 10"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Elena Editorial Feature</span></div><div class="text-mask"><span class="reveal-text date">Commissions — 2025</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="0.9">
+        <div class="image-frame ratio-landscape"><video src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4" preload="auto" autoplay loop muted playsinline></video></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Alvaro Diaz Choreography</span></div><div class="text-mask"><span class="reveal-text date">Mexico City — 2026</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-1.3">
+        <div class="image-frame ratio-square"><img src="https://images.unsplash.com/photo-1504257404162-dd3b96c311f1?auto=format&fit=crop&w=800&q=80" alt="Item 12"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Villano Antillano Portrait</span></div><div class="text-mask"><span class="reveal-text date">San Juan — 2025</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="1.1">
+        <div class="image-frame ratio-portrait"><img src="https://images.unsplash.com/photo-1521119989659-a83eee488004?auto=format&fit=crop&w=800&q=80" alt="Item 13"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Rauw Alejandro Archive</span></div><div class="text-mask"><span class="reveal-text date">Commissions — 2024</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-1.0">
+        <div class="image-frame ratio-landscape"><img src="https://images.unsplash.com/photo-1488161628813-04466f872be2?auto=format&fit=crop&w=800&q=80" alt="Item 14"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Tainy Studio Documentary</span></div><div class="text-mask"><span class="reveal-text date">Miami — 2025</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="1.3">
+        <div class="image-frame ratio-square"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80" alt="Mock 1"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Vanguard Editorial</span></div><div class="text-mask"><span class="reveal-text date">Archive — 2026</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-1.2">
+        <div class="image-frame ratio-portrait"><img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=800&q=80" alt="Mock 2"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Core Male Sculpture</span></div><div class="text-mask"><span class="reveal-text date">Paris Studio — 2025</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="0.7">
+        <div class="image-frame ratio-landscape"><video src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4" preload="auto" autoplay loop muted playsinline></video></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Cinematic Transit Sequence</span></div><div class="text-mask"><span class="reveal-text date">Commercial — 2026</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-1.4">
+        <div class="image-frame ratio-square"><img src="https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=800&q=80" alt="Mock 4"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Brutalism Framework</span></div><div class="text-mask"><span class="reveal-text date">Exhibition — 2024</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="1.1">
+        <div class="image-frame ratio-portrait"><img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=80" alt="Mock 5"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Elena Silhouette Capture</span></div><div class="text-mask"><span class="reveal-text date">Studio Light — 2025</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-0.9">
+        <div class="image-frame ratio-landscape"><img src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=800&q=80" alt="Mock 6"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Horizon Plate Study</span></div><div class="text-mask"><span class="reveal-text date">Backgrounds — 2023</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="1.5">
+        <div class="image-frame ratio-square"><img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=800&q=80" alt="Mock 7"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Monochrome Portraiture</span></div><div class="text-mask"><span class="reveal-text date">Commissions — 2026</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-1.1">
+        <div class="image-frame ratio-portrait"><img src="https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?auto=format&fit=crop&w=800&q=80" alt="Mock 8"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">High-Fashion Casting</span></div><div class="text-mask"><span class="reveal-text date">NYC Set — 2025</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="0.6">
+        <div class="image-frame ratio-landscape"><video src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4" preload="auto" autoplay loop muted playsinline></video></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Cyber VFX Framework</span></div><div class="text-mask"><span class="reveal-text date">SciFi Lab — 2026</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-1.3">
+        <div class="image-frame ratio-square"><img src="https://images.unsplash.com/photo-1511556532299-8f662fc26c06?auto=format&fit=crop&w=800&q=80" alt="Mock 10"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Abstract Object Sculpture</span></div><div class="text-mask"><span class="reveal-text date">Gallery — 2024</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="1.2">
+        <div class="image-frame ratio-portrait"><img src="https://images.unsplash.com/photo-1513956589380-bad6acb9b9d4?auto=format&fit=crop&w=800&q=80" alt="Mock 11"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Natural Grain Capture</span></div><div class="text-mask"><span class="reveal-text date">Daylight — 2025</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-1.0">
+        <div class="image-frame ratio-landscape"><img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80" alt="Mock 12"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Seashore Ambient Plate</span></div><div class="text-mask"><span class="reveal-text date">Locations — 2024</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="1.4">
+        <div class="image-frame ratio-square"><img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=800&q=80" alt="Mock 13"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Corporate Mood Film</span></div><div class="text-mask"><span class="reveal-text date">Studio Asset — 2026</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-0.7">
+        <div class="image-frame ratio-portrait"><img src="https://images.unsplash.com/photo-1500048993953-d23a436266cf?auto=format&fit=crop&w=800&q=80" alt="Mock 14"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Street Narrative Capture</span></div><div class="text-mask"><span class="reveal-text date">London — 2025</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="0.9">
+        <div class="image-frame ratio-landscape"><video src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4" preload="auto" autoplay loop muted playsinline></video></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Motorsport Active Study</span></div><div class="text-mask"><span class="reveal-text date">Tracking — 2026</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-1.5">
+        <div class="image-frame ratio-square"><img src="https://images.unsplash.com/photo-1534308983496-4fabb1a015ee?auto=format&fit=crop&w=800&q=80" alt="Mock 16"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Brutalist Wall Panel</span></div><div class="text-mask"><span class="reveal-text date">Berlin — 2024</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="1.3">
+        <div class="image-frame ratio-portrait"><img src="https://images.unsplash.com/photo-1512485694743-9c9538b4e6e0?auto=format&fit=crop&w=800&q=80" alt="Mock 17"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Editorial Shadow Mask</span></div><div class="text-mask"><span class="reveal-text date">Studio Set — 2025</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-0.8">
+        <div class="image-frame ratio-landscape"><img src="https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&w=800&q=80" alt="Mock 18"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Forest Foliage Context</span></div><div class="text-mask"><span class="reveal-text date">Plate — 2023</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="1.1">
+        <div class="image-frame ratio-square"><img src="https://images.unsplash.com/photo-1492446845049-9c50cc313f00?auto=format&fit=crop&w=800&q=80" alt="Mock 19"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Grounded Male Casting</span></div><div class="text-mask"><span class="reveal-text date">Miami Hub — 2026</span></div></div>
+      </a>
+
+      <a href="#" class="portfolio-item" data-parallax="-1.2">
+        <div class="image-frame ratio-portrait"><img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80" alt="Mock 20"></div>
+        <div class="meta-panel"><div class="text-mask"><span class="reveal-text title">Summer Editorial Drop</span></div><div class="text-mask"><span class="reveal-text date">Commissions — 2025</span></div></div>
+      </a>
+
+    </main>
+
+  </div>
+
+  <div id="siempreric-scroll-spacer"></div>
+
+  <!-- --- SCRIPT COMPONENT ENGINE CORE --- -->
+  <script>
+    const mainTrack = document.getElementById('mainTrack');
+    const scrollSpacer = document.getElementById('siempreric-scroll-spacer');
+    const items = document.querySelectorAll('#siempreric-portfolio-component .portfolio-item');
+    const imgFrames = document.querySelectorAll('#siempreric-portfolio-component .image-frame');
+    
+    const listModeBtn = document.getElementById('listModeBtn');
+    const gridModeBtn = document.getElementById('gridModeBtn');
+
+    let currentMode = 'grid';
+    
+    // Smooth scroll interpolation layers
+    let targetScrollY = 0;
+    let animatedScrollY = 0;
+    const easeAmount = 0.06; 
+
+    let windowHeight = window.innerHeight;
+
+    window.addEventListener('scroll', () => {
+      targetScrollY = window.scrollY;
+    });
+
+    window.addEventListener('resize', () => {
+      windowHeight = window.innerHeight;
+      if (currentMode === 'list') recalculateListSizing();
+    });
+
+    /* Hardware Accelerated Render Loop Pipeline */
+    function renderTicker() {
+      animatedScrollY += (targetScrollY - animatedScrollY) * easeAmount;
+
+      if (currentMode === 'grid') {
+        applyBoundedGridParallax();
+      } else if (currentMode === 'list') {
+        mainTrack.style.transform = `translateX(-${animatedScrollY}px)`;
+        updateListProximityFocus();
+      }
+
+      requestAnimationFrame(renderTicker);
+    }
+
+    /* SAFE VIEWPORT-BOUNDED PARALLAX ENGINE */
+    function applyBoundedGridParallax() {
+      items.forEach(item => {
+        const speedMultiplier = parseFloat(item.getAttribute('data-parallax')) || 0;
+        
+        const bounds = item.getBoundingClientRect();
+        const currentTranslateY = parseFloat(item.style.transform.replace(/[^\d.-]/g, '')) || 0;
+        
+        const rawTop = bounds.top - currentTranslateY;
+        const scrollPercent = (windowHeight - rawTop) / (windowHeight + bounds.height);
+        
+        if (scrollPercent >= -0.2 && scrollPercent <= 1.2) {
+          const normalizedPosition = (scrollPercent - 0.5) * 2;
+          const maximumSafeDistance = 45; 
+          
+          // Absolute alignment check: Forces offset to zero if page hasn't scrolled yet
+          let scaleFactor = 1;
+          if (targetScrollY < 10) {
+            scaleFactor = 0; // Pure initialization anchor point
+          } else if (targetScrollY < 150) {
+            scaleFactor = (targetScrollY - 10) / 140;
+          }
+          
+          const targetOffset = normalizedPosition * speedMultiplier * maximumSafeDistance * scaleFactor;
+          item.style.transform = `translateY(${targetOffset}px)`;
+        }
+      });
+    }
+
+    /* List view spotlight proximity calculations */
+    function updateListProximityFocus() {
+      const viewportCenter = window.innerWidth / 2;
+      const maxDistanceRange = window.innerWidth * 0.45; 
+
+      items.forEach(item => {
+        const frame = item.querySelector('.image-frame');
+        const revealTexts = item.querySelectorAll('.reveal-text');
+        
+        const bounds = item.getBoundingClientRect();
+        const itemCenter = bounds.left + (bounds.width / 2);
+        
+        const distance = Math.abs(viewportCenter - itemCenter);
+        
+        let focusFactor = 1 - Math.min(distance / maxDistanceRange, 1);
+        focusFactor = Math.pow(focusFactor, 2.2); 
+
+        const targetScale = 0.7 + (0.3 * focusFactor); 
+        const targetOpacity = 0.25 + (0.75 * focusFactor); 
+        const textTranslateY = (1 - focusFactor) * 115; 
+
+        frame.style.transform = `scale(${targetScale})`;
+        frame.style.opacity = targetOpacity;
+
+        revealTexts.forEach(text => {
+          text.style.transform = `translateY(${textTranslateY}%)`;
+          text.style.opacity = focusFactor;
+        });
+      });
+    }
+
+    function recalculateListSizing() {
+      if (currentMode !== 'list') {
+        scrollSpacer.style.height = '';
+        return;
+      }
+      const horizontalScrollWidth = mainTrack.scrollWidth;
+      scrollSpacer.style.height = `${horizontalScrollWidth - window.innerWidth + window.innerHeight}px`;
+    }
+
+    /* FLIP State Engine View Transition Morphing */
+    function transitionView(targetMode) {
+      if (currentMode === targetMode) return;
+
+      items.forEach(item => {
+        item.style.transform = '';
+        const frame = item.querySelector('.image-frame');
+        const revealTexts = item.querySelectorAll('.reveal-text');
+        frame.style.transform = '';
+        frame.style.opacity = '';
+        revealTexts.forEach(t => { t.style.transform = ''; t.style.opacity = ''; });
+      });
+
+      const firstBoxes = Array.from(imgFrames).map(frame => {
+        const r = frame.getBoundingClientRect();
+        return { top: r.top, left: r.left, width: r.width, height: r.height };
+      });
+
+      if (targetMode === 'list') {
+        currentMode = 'list';
+        mainTrack.className = 'viewport-track list-active';
+        
+        listModeBtn.classList.add('active');
+        gridModeBtn.classList.remove('active');
+        
+        recalculateListSizing();
+        window.scrollTo(0, 0);
+        targetScrollY = 0;
+        animatedScrollY = 0;
+        updateListProximityFocus();
+      } else {
+        currentMode = 'grid';
+        mainTrack.className = 'viewport-track grid-active';
+        mainTrack.style.transform = '';
+        scrollSpacer.style.height = '';
+        window.scrollTo(0, 0);
+        targetScrollY = 0;
+        animatedScrollY = 0;
+      }
+
+      imgFrames.forEach((frame, index) => {
+        const first = firstBoxes[index];
+        const last = frame.getBoundingClientRect();
+
+        const deltaX = first.left - last.left;
+        const deltaY = first.top - last.top;
+        const deltaW = first.width / last.width;
+        const deltaH = first.height / last.height;
+
+        frame.style.transform = `translate(${deltaX}px, ${deltaY}px) scale(${deltaW}, ${deltaH})`;
+        frame.style.transition = 'none';
+      });
+
+      requestAnimationFrame(() => {
+        imgFrames.forEach(frame => {
+          frame.classList.add('morphing');
+          frame.style.transform = '';
+          frame.style.transition = '';
+        });
+      });
+
+      setTimeout(() => {
+        imgFrames.forEach(frame => frame.classList.remove('morphing'));
+      }, 800);
+    }
+
+    listModeBtn.addEventListener('click', () => transitionView('list'));
+    gridModeBtn.addEventListener('click', () => transitionView('grid'));
+
+    // Init Core Loop Engine
+    requestAnimationFrame(renderTicker);
+  </script>
+</body>
+</html>
